@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disease Encyclopedia — SBDPS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #06080f;
+  --surface: #0c1020;
+  --card: #111827;
+  --card-hover: #161f35;
+  --border: rgba(148,163,184,0.1);
+  --border-hover: rgba(148,163,184,0.22);
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --subtle: #334155;
+
+  --infectious: #f97316;
+  --gastro: #eab308;
+  --respiratory: #3b82f6;
+  --metabolic: #10b981;
+  --neuro: #8b5cf6;
+  --cardio: #ef4444;
+
+  --infectious-bg: rgba(249,115,22,0.08);
+  --gastro-bg: rgba(234,179,8,0.08);
+  --respiratory-bg: rgba(59,130,246,0.08);
+  --metabolic-bg: rgba(16,185,129,0.08);
+  --neuro-bg: rgba(139,92,246,0.08);
+  --cardio-bg: rgba(239,68,68,0.08);
+
+  --urgent-emergency: #ef4444;
+  --urgent-clinic: #f59e0b;
+  --urgent-selfcare: #10b981;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Sora',sans-serif;font-weight:300;line-height:1.6;overflow-x:hidden}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 70% 50% at 20% 0%,rgba(59,130,246,0.05) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 40% at 80% 100%,rgba(139,92,246,0.04) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* NAV */
+.nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(6,8,15,0.9);backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  height:60px;
+}
+.nav-brand{
+  display:flex;align-items:center;gap:10px;
+  font-family:'DM Mono',monospace;font-size:0.72rem;
+  color:#3b82f6;letter-spacing:0.12em;text-transform:uppercase;
+}
+.nav-brand-dot{
+  width:8px;height:8px;border-radius:50%;background:#3b82f6;
+  animation:blink 2.5s ease infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+.nav-stats{display:flex;gap:2rem}
+.nav-stat{text-align:center}
+.nav-stat-val{font-family:'DM Mono',monospace;font-size:0.78rem;font-weight:500;color:var(--text)}
+.nav-stat-label{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+
+/* HERO */
+.hero{
+  padding:5rem 2rem 3rem;
+  max-width:1200px;margin:0 auto;
+  position:relative;z-index:1;
+}
+.hero-eyebrow{
+  font-family:'DM Mono',monospace;font-size:0.65rem;
+  color:#3b82f6;letter-spacing:0.2em;text-transform:uppercase;
+  margin-bottom:1.2rem;
+  display:flex;align-items:center;gap:0.8rem;
+}
+.hero-eyebrow::after{content:'';flex:1;max-width:60px;height:1px;background:#3b82f6;opacity:0.4}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.6rem,5vw,4.2rem);
+  font-weight:700;line-height:1.05;
+  letter-spacing:-0.02em;
+  margin-bottom:1.2rem;
+}
+.hero h1 em{font-style:italic;font-weight:400;color:#94a3b8}
+.hero-desc{color:var(--muted);font-size:1rem;max-width:520px;line-height:1.75}
+
+/* CATEGORY LEGEND */
+.legend{
+  display:flex;flex-wrap:wrap;gap:0.6rem;
+  padding:2rem 2rem 0;
+  max-width:1200px;margin:0 auto;
+  position:relative;z-index:1;
+}
+.legend-item{
+  display:flex;align-items:center;gap:0.5rem;
+  padding:0.3rem 0.9rem;
+  border-radius:100px;
+  font-size:0.72rem;font-weight:500;
+  cursor:pointer;
+  border:1px solid transparent;
+  transition:all 0.18s;
+  user-select:none;
+}
+.legend-item.active,.legend-item:hover{transform:translateY(-1px)}
+.legend-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.legend-item[data-cat="all"]{background:rgba(148,163,184,0.08);color:#94a3b8;border-color:rgba(148,163,184,0.2)}
+.legend-item[data-cat="all"].active{background:rgba(148,163,184,0.18);border-color:rgba(148,163,184,0.4)}
+.legend-item[data-cat="infectious"]{background:var(--infectious-bg);color:var(--infectious);border-color:rgba(249,115,22,0.25)}
+.legend-item[data-cat="infectious"].active{border-color:var(--infectious)}
+.legend-item[data-cat="gastro"]{background:var(--gastro-bg);color:var(--gastro);border-color:rgba(234,179,8,0.25)}
+.legend-item[data-cat="gastro"].active{border-color:var(--gastro)}
+.legend-item[data-cat="respiratory"]{background:var(--respiratory-bg);color:var(--respiratory);border-color:rgba(59,130,246,0.25)}
+.legend-item[data-cat="respiratory"].active{border-color:var(--respiratory)}
+.legend-item[data-cat="metabolic"]{background:var(--metabolic-bg);color:var(--metabolic);border-color:rgba(16,185,129,0.25)}
+.legend-item[data-cat="metabolic"].active{border-color:var(--metabolic)}
+.legend-item[data-cat="neuro"]{background:var(--neuro-bg);color:var(--neuro);border-color:rgba(139,92,246,0.25)}
+.legend-item[data-cat="neuro"].active{border-color:var(--neuro)}
+.legend-item[data-cat="cardio"]{background:var(--cardio-bg);color:var(--cardio);border-color:rgba(239,68,68,0.25)}
+.legend-item[data-cat="cardio"].active{border-color:var(--cardio)}
+
+/* SEARCH & FILTERS */
+.controls{
+  padding:1.5rem 2rem;
+  max-width:1200px;margin:0 auto;
+  display:flex;gap:1rem;align-items:center;flex-wrap:wrap;
+  position:relative;z-index:1;
+}
+.search-wrap{
+  flex:1;min-width:240px;
+  position:relative;
+}
+.search-icon{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--muted);font-size:14px;pointer-events:none;
+}
+.search-wrap input{
+  width:100%;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font-family:'Sora',sans-serif;
+  font-size:0.85rem;
+  padding:0.65rem 1rem 0.65rem 2.6rem;
+  outline:none;
+  transition:border-color 0.18s;
+}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-wrap input:focus{border-color:rgba(59,130,246,0.5)}
+
+.urgency-filter{display:flex;gap:0.5rem}
+.urg-btn{
+  padding:0.5rem 1rem;
+  border-radius:8px;
+  font-size:0.72rem;font-weight:500;
+  cursor:pointer;border:1px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-family:'Sora',sans-serif;
+  transition:all 0.18s;
+}
+.urg-btn:hover{border-color:var(--border-hover);color:var(--text)}
+.urg-btn.active-emergency{background:rgba(239,68,68,0.1);color:#ef4444;border-color:rgba(239,68,68,0.35)}
+.urg-btn.active-clinic{background:rgba(245,158,11,0.1);color:#f59e0b;border-color:rgba(245,158,11,0.35)}
+.urg-btn.active-selfcare{background:rgba(16,185,129,0.1);color:#10b981;border-color:rgba(16,185,129,0.35)}
+
+.results-count{
+  font-family:'DM Mono',monospace;font-size:0.68rem;
+  color:var(--muted);letter-spacing:0.08em;
+  white-space:nowrap;
+}
+
+/* GRID */
+.grid-wrap{
+  padding:0 2rem 4rem;
+  max-width:1200px;margin:0 auto;
+  position:relative;z-index:1;
+}
+.disease-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+  gap:1px;
+  background:var(--border);
+  border-radius:16px;
+  overflow:hidden;
+  border:1px solid var(--border);
+}
+
+/* DISEASE CARD */
+.d-card{
+  background:var(--card);
+  padding:1.5rem;
+  cursor:pointer;
+  transition:background 0.18s;
+  position:relative;
+  overflow:hidden;
+}
+.d-card:hover{background:var(--card-hover)}
+.d-card.hidden{display:none}
+
+.d-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:0.8rem;margin-bottom:1rem}
+.d-card-name{
+  font-size:0.95rem;font-weight:600;
+  color:var(--text);line-height:1.3;
+}
+.d-card-cat{
+  font-size:0.62rem;font-weight:500;
+  padding:0.2rem 0.6rem;border-radius:100px;
+  white-space:nowrap;flex-shrink:0;margin-top:2px;
+}
+.cat-infectious .d-card-cat{background:var(--infectious-bg);color:var(--infectious)}
+.cat-gastro .d-card-cat{background:var(--gastro-bg);color:var(--gastro)}
+.cat-respiratory .d-card-cat{background:var(--respiratory-bg);color:var(--respiratory)}
+.cat-metabolic .d-card-cat{background:var(--metabolic-bg);color:var(--metabolic)}
+.cat-neuro .d-card-cat{background:var(--neuro-bg);color:var(--neuro)}
+.cat-cardio .d-card-cat{background:var(--cardio-bg);color:var(--cardio)}
+
+.d-card-accent{
+  position:absolute;top:0;left:0;right:0;height:2px;
+  opacity:0;transition:opacity 0.2s;
+}
+.d-card:hover .d-card-accent{opacity:1}
+.cat-infectious .d-card-accent{background:var(--infectious)}
+.cat-gastro .d-card-accent{background:var(--gastro)}
+.cat-respiratory .d-card-accent{background:var(--respiratory)}
+.cat-metabolic .d-card-accent{background:var(--metabolic)}
+.cat-neuro .d-card-accent{background:var(--neuro)}
+.cat-cardio .d-card-accent{background:var(--cardio)}
+
+.d-symptoms{
+  display:flex;flex-wrap:wrap;gap:0.35rem;
+  margin-bottom:1.1rem;
+}
+.d-sym{
+  font-size:0.68rem;padding:0.18rem 0.55rem;
+  border-radius:100px;
+  background:rgba(148,163,184,0.06);
+  border:1px solid var(--border);
+  color:var(--muted);
+}
+.d-sym.key{
+  background:rgba(148,163,184,0.12);
+  color:#94a3b8;
+  border-color:rgba(148,163,184,0.2);
+}
+
+.d-meta{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-top:1rem;
+  border-top:1px solid var(--border);
+}
+.d-urgency{
+  display:flex;align-items:center;gap:0.5rem;
+  font-size:0.72rem;font-weight:500;
+}
+.d-urgency-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.urgency-emergency .d-urgency{color:var(--urgent-emergency)}
+.urgency-emergency .d-urgency-dot{background:var(--urgent-emergency)}
+.urgency-clinic .d-urgency{color:var(--urgent-clinic)}
+.urgency-clinic .d-urgency-dot{background:var(--urgent-clinic)}
+.urgency-selfcare .d-urgency{color:var(--urgent-selfcare)}
+.urgency-selfcare .d-urgency-dot{background:var(--urgent-selfcare)}
+
+.d-spread{font-size:0.68rem;color:var(--muted)}
+
+/* EXPANDED PANEL */
+.d-expand{
+  display:none;
+  padding:0 1.5rem 1.5rem;
+  animation:slideIn 0.2s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.d-card.open .d-expand{display:block}
+.d-expand-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.8rem}
+.d-expand-box{
+  background:rgba(148,163,184,0.04);
+  border:1px solid var(--border);
+  border-radius:10px;padding:1rem;
+}
+.d-expand-label{
+  font-family:'DM Mono',monospace;font-size:0.6rem;
+  color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;
+  margin-bottom:0.5rem;
+}
+.d-expand-val{font-size:0.8rem;color:var(--text);line-height:1.6}
+.d-expand-full{
+  background:rgba(148,163,184,0.04);
+  border:1px solid var(--border);
+  border-radius:10px;padding:1rem;
+  margin-top:0.8rem;
+}
+
+.no-results{
+  padding:4rem 2rem;text-align:center;
+  color:var(--muted);font-size:0.9rem;
+  display:none;
+}
+.no-results.visible{display:block}
+
+/* FOOTER */
+.footer{
+  border-top:1px solid var(--border);
+  padding:2rem;text-align:center;
+  font-family:'DM Mono',monospace;font-size:0.65rem;
+  color:var(--subtle);letter-spacing:0.06em;
+  position:relative;z-index:1;
+}
+.top-emergency-box{display:flex;align-items:center;gap:0.35rem;padding:0.42rem 0.75rem;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#fecaca;font-size:0.7rem;font-weight:600;white-space:nowrap}.top-emergency-box strong{color:#fff;font-weight:700}@media(max-width:900px){.nav{height:auto;min-height:74px;padding:0.65rem 1rem;flex-wrap:wrap;gap:0.45rem}.nav-brand{font-size:0.66rem;letter-spacing:0.1em;line-height:1.3}.top-emergency-box{margin-left:auto;font-size:0.68rem;padding:0.4rem 0.62rem}.nav-stats{order:3;flex:0 0 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:0.4rem;padding-top:0.25rem;border-top:1px solid rgba(148,163,184,0.08)}.nav-stat-val{font-size:0.76rem}.nav-stat-label{font-size:0.56rem}}@media(max-width:600px){.nav{min-height:90px;padding:0.6rem 0.85rem}.nav-brand{max-width:46%;font-size:0.58rem}.top-emergency-box{font-size:0.58rem;padding:0.34rem 0.48rem;line-height:1.15}.top-emergency-box strong{font-size:0.66rem}.nav-stats{gap:0.25rem}.nav-stat-val{font-size:0.72rem}.nav-stat-label{font-size:0.52rem;letter-spacing:0.06em}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-brand-dot"></div>
+    SBDPS · Disease Index
+  </div>
+  <div class="nav-stats">
+    <div class="nav-stat"><div class="nav-stat-val">42</div><div class="nav-stat-label">Diseases</div></div>
+    <div class="nav-stat"><div class="nav-stat-val">132</div><div class="nav-stat-label">Symptoms</div></div>
+    <div class="nav-stat"><div class="nav-stat-val">6</div><div class="nav-stat-label">Categories</div></div>
+  </div>
+  <div class="top-emergency-box">
+    Ambulance <strong>108</strong> · Emergency <strong>112</strong>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">Symptom-Based Disease Prediction System</div>
+  <h1>Disease<br><em>Encyclopedia</em></h1>
+  <p class="hero-desc">Complete reference for all 42 conditions covered by SBDPS — symptoms, urgency levels, transmission, and care guidance.</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item active" data-cat="all"><span class="legend-dot" style="background:#94a3b8"></span>All (42)</div>
+  <div class="legend-item" data-cat="infectious"><span class="legend-dot" style="background:var(--infectious)"></span>Infectious (12)</div>
+  <div class="legend-item" data-cat="gastro"><span class="legend-dot" style="background:var(--gastro)"></span>Gastrointestinal (6)</div>
+  <div class="legend-item" data-cat="respiratory"><span class="legend-dot" style="background:var(--respiratory)"></span>Respiratory (5)</div>
+  <div class="legend-item" data-cat="metabolic"><span class="legend-dot" style="background:var(--metabolic)"></span>Metabolic (5)</div>
+  <div class="legend-item" data-cat="neuro"><span class="legend-dot" style="background:var(--neuro)"></span>Neurological (8)</div>
+  <div class="legend-item" data-cat="cardio"><span class="legend-dot" style="background:var(--cardio)"></span>Cardiovascular (6)</div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">&#9906;</span>
+    <input type="text" id="searchInput" placeholder="Search diseases or symptoms...">
+  </div>
+  <div class="urgency-filter">
+    <button class="urg-btn" data-urg="emergency">&#9679; Emergency</button>
+    <button class="urg-btn" data-urg="clinic">&#9679; Clinic</button>
+    <button class="urg-btn" data-urg="selfcare">&#9679; Self-care</button>
+  </div>
+  <div class="results-count" id="resultsCount">42 results</div>
+</div>
+
+<div class="grid-wrap">
+  <div class="disease-grid" id="diseaseGrid"></div>
+  <div class="no-results" id="noResults">No diseases match your search.</div>
+</div>
+
+<div class="footer">SBDPS Research · 42 diseases · 132 symptom indicators · 6 categories</div>
+
+<script>
+const DISEASES = [
+  {name:"Malaria",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Mosquito (Anopheles)",symptoms:["high fever","chills","sweating","headache","muscle pain","fatigue","nausea","vomiting"],keySym:[0,1,2],treatment:"Antimalarial drugs (chloroquine, artemisinin). Seek hospital care immediately.",prevention:"Mosquito nets, repellents, prophylactic medication."},
+  {name:"Dengue Fever",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Mosquito (Aedes)",symptoms:["high fever","severe headache","eye pain","joint pain","muscle pain","rash","mild bleeding","fatigue"],keySym:[0,1,3],treatment:"Supportive care, fluids, pain relief. No specific antiviral. Avoid NSAIDs.",prevention:"Eliminate standing water, use mosquito repellent."},
+  {name:"Typhoid",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Contaminated food/water",symptoms:["prolonged fever","weakness","abdominal pain","headache","loss of appetite","constipation or diarrhea","rash"],keySym:[0,1,2],treatment:"Antibiotics (ciprofloxacin, azithromycin). Hydration essential.",prevention:"Safe drinking water, hygiene, vaccination."},
+  {name:"Cholera",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Contaminated water/food",symptoms:["profuse watery diarrhea","vomiting","leg cramps","dehydration","rapid heart rate"],keySym:[0,1,3],treatment:"Oral rehydration salts, IV fluids for severe cases, antibiotics.",prevention:"Safe water, sanitation, oral cholera vaccine."},
+  {name:"Tuberculosis",cat:"infectious",catLabel:"Infectious",urgency:"clinic",spread:"Airborne droplets",symptoms:["chronic cough","coughing blood","chest pain","weight loss","night sweats","fever","fatigue"],keySym:[0,1,3],treatment:"6-month antibiotic regimen (RIPE therapy). DOT supervision.",prevention:"BCG vaccination, avoiding close contact with active TB patients."},
+  {name:"COVID-19",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Airborne / Droplets",symptoms:["fever","dry cough","fatigue","loss of smell","loss of taste","shortness of breath","body aches","sore throat"],keySym:[0,1,3],treatment:"Supportive care, antivirals (Paxlovid) for high-risk. Oxygen therapy if needed.",prevention:"Vaccination, masking, ventilation, hand hygiene."},
+  {name:"Hepatitis A",cat:"infectious",catLabel:"Infectious",urgency:"clinic",spread:"Contaminated food/water",symptoms:["jaundice","fatigue","abdominal pain","nausea","fever","dark urine","clay-colored stools"],keySym:[0,1,2],treatment:"Rest, fluids, avoid alcohol. Usually self-limiting.",prevention:"Hepatitis A vaccine, safe food and water practices."},
+  {name:"Hepatitis B",cat:"infectious",catLabel:"Infectious",urgency:"clinic",spread:"Blood / sexual contact / mother-to-child",symptoms:["jaundice","fatigue","abdominal pain","nausea","joint pain","dark urine","fever"],keySym:[0,1,3],treatment:"Antiviral drugs (tenofovir, entecavir) for chronic cases.",prevention:"Hepatitis B vaccination, safe sex, sterile needles."},
+  {name:"Chickenpox",cat:"infectious",catLabel:"Infectious",urgency:"selfcare",spread:"Airborne / Direct contact",symptoms:["itchy blister rash","fever","fatigue","headache","loss of appetite"],keySym:[0,1,2],treatment:"Calamine lotion, antihistamines, antiviral (acyclovir) for at-risk groups.",prevention:"Varicella vaccine. Avoid contact with infected individuals."},
+  {name:"Leptospirosis",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Animal urine / contaminated water",symptoms:["high fever","severe headache","muscle pain","chills","red eyes","abdominal pain","jaundice","rash"],keySym:[0,1,2],treatment:"Antibiotics (doxycycline, penicillin). ICU care for severe cases.",prevention:"Avoid flooding, wear protective gear, prophylactic doxycycline."},
+  {name:"Pneumonia",cat:"infectious",catLabel:"Infectious",urgency:"emergency",spread:"Airborne / Droplets",symptoms:["cough with phlegm","fever","chills","shortness of breath","chest pain","fatigue","nausea"],keySym:[0,2,3],treatment:"Antibiotics (bacterial), antivirals (viral). Oxygen therapy, hospitalization if severe.",prevention:"Pneumococcal vaccine, flu vaccine, hand hygiene."},
+  {name:"Hepatitis C",cat:"infectious",catLabel:"Infectious",urgency:"clinic",spread:"Blood contact",symptoms:["fatigue","joint pain","abdominal pain","jaundice","dark urine","nausea","fever"],keySym:[0,2,3],treatment:"Direct-acting antiviral drugs (sofosbuvir, ledipasvir) — highly effective.",prevention:"Sterile needles, blood screening. No vaccine available."},
+  {name:"Gastroenteritis",cat:"gastro",catLabel:"Gastrointestinal",urgency:"selfcare",spread:"Contaminated food/water",symptoms:["diarrhea","nausea","vomiting","abdominal cramps","fever","headache","dehydration"],keySym:[0,1,2],treatment:"Oral rehydration salts, rest, bland diet. Antibiotics only if bacterial.",prevention:"Hand washing, safe food preparation, clean water."},
+  {name:"Peptic Ulcer",cat:"gastro",catLabel:"Gastrointestinal",urgency:"clinic",spread:"H. pylori / NSAIDs",symptoms:["burning stomach pain","bloating","heartburn","nausea","dark stools","vomiting blood"],keySym:[0,1,4],treatment:"PPIs (omeprazole), antibiotics if H. pylori positive. Avoid NSAIDs.",prevention:"Limit NSAIDs, avoid smoking and alcohol, treat H. pylori early."},
+  {name:"Irritable Bowel Syndrome",cat:"gastro",catLabel:"Gastrointestinal",urgency:"selfcare",spread:"Non-communicable",symptoms:["abdominal pain","bloating","diarrhea","constipation","mucus in stool","gas"],keySym:[0,1,2],treatment:"Dietary changes, fiber, antispasmodics, stress management.",prevention:"Stress reduction, balanced diet, identify trigger foods."},
+  {name:"Jaundice",cat:"gastro",catLabel:"Gastrointestinal",urgency:"clinic",spread:"Varies by cause",symptoms:["yellow skin","yellow eyes","dark urine","pale stools","fatigue","itching","abdominal pain"],keySym:[0,1,2],treatment:"Treat underlying cause (hepatitis, gallstones, hemolysis). Hydration.",prevention:"Hepatitis vaccination, avoid toxins, safe food and water."},
+  {name:"Appendicitis",cat:"gastro",catLabel:"Gastrointestinal",urgency:"emergency",spread:"Non-communicable",symptoms:["severe right lower abdominal pain","nausea","vomiting","fever","loss of appetite","rebound tenderness"],keySym:[0,3,4],treatment:"Surgical removal (appendectomy). Antibiotics for uncomplicated cases.",prevention:"No proven prevention. Early diagnosis is key."},
+  {name:"Acid Reflux (GERD)",cat:"gastro",catLabel:"Gastrointestinal",urgency:"selfcare",spread:"Non-communicable",symptoms:["heartburn","regurgitation","chest pain","difficulty swallowing","chronic cough","bloating"],keySym:[0,1,2],treatment:"Lifestyle changes, antacids, H2 blockers, PPIs.",prevention:"Avoid trigger foods, maintain healthy weight, elevate head while sleeping."},
+  {name:"Asthma",cat:"respiratory",catLabel:"Respiratory",urgency:"clinic",spread:"Non-communicable (allergic/environmental)",symptoms:["wheezing","shortness of breath","chest tightness","coughing at night","difficulty breathing","rapid breathing"],keySym:[0,1,2],treatment:"Inhaled bronchodilators (salbutamol), inhaled corticosteroids. Avoid triggers.",prevention:"Avoid allergens, air pollution, tobacco smoke."},
+  {name:"COPD",cat:"respiratory",catLabel:"Respiratory",urgency:"clinic",spread:"Non-communicable (smoking/pollution)",symptoms:["chronic cough","shortness of breath","wheezing","chest tightness","frequent infections","fatigue","cyanosis"],keySym:[0,1,2],treatment:"Bronchodilators, steroids, pulmonary rehab, oxygen therapy.",prevention:"Quit smoking, reduce air pollution exposure."},
+  {name:"Bronchitis",cat:"respiratory",catLabel:"Respiratory",urgency:"selfcare",spread:"Viral / bacterial",symptoms:["persistent cough","mucus production","shortness of breath","slight fever","chest discomfort","fatigue","sore throat"],keySym:[0,1,3],treatment:"Rest, fluids, humidifier. Antibiotics only if bacterial.",prevention:"Avoid smoking, flu vaccination, hand hygiene."},
+  {name:"Sinusitis",cat:"respiratory",catLabel:"Respiratory",urgency:"selfcare",spread:"Viral / bacterial",symptoms:["facial pain","nasal congestion","headache","loss of smell","cough","fever","post-nasal drip"],keySym:[0,1,2],treatment:"Nasal irrigation, decongestants, antibiotics if bacterial (>10 days).",prevention:"Treat allergies, humidify air, nasal irrigation."},
+  {name:"Allergic Rhinitis",cat:"respiratory",catLabel:"Respiratory",urgency:"selfcare",spread:"Non-communicable (allergens)",symptoms:["sneezing","runny nose","itchy eyes","nasal congestion","watery eyes","post-nasal drip","coughing"],keySym:[0,1,2],treatment:"Antihistamines, nasal steroids, immunotherapy for long-term.",prevention:"Avoid allergens, air purifiers, keep windows closed during high pollen."},
+  {name:"Type 2 Diabetes",cat:"metabolic",catLabel:"Metabolic",urgency:"clinic",spread:"Non-communicable",symptoms:["increased thirst","frequent urination","fatigue","blurred vision","slow healing wounds","tingling in feet","weight loss"],keySym:[0,1,2],treatment:"Metformin, lifestyle changes, diet control, insulin if needed.",prevention:"Healthy diet, exercise, maintain healthy weight, regular screening."},
+  {name:"Hypertension",cat:"metabolic",catLabel:"Metabolic",urgency:"clinic",spread:"Non-communicable",symptoms:["headache","dizziness","shortness of breath","chest pain","blurred vision","nosebleeds","palpitations"],keySym:[0,1,4],treatment:"Lifestyle changes, ACE inhibitors, beta-blockers, diuretics.",prevention:"Low-sodium diet, exercise, reduce stress, limit alcohol."},
+  {name:"Hypothyroidism",cat:"metabolic",catLabel:"Metabolic",urgency:"clinic",spread:"Non-communicable",symptoms:["fatigue","weight gain","cold intolerance","constipation","dry skin","hair thinning","depression","slow heart rate"],keySym:[0,1,2],treatment:"Levothyroxine (synthetic T4) daily. Monitor TSH levels regularly.",prevention:"Adequate iodine intake. Regular thyroid screening if at risk."},
+  {name:"Hyperthyroidism",cat:"metabolic",catLabel:"Metabolic",urgency:"clinic",spread:"Non-communicable",symptoms:["weight loss","rapid heartbeat","sweating","nervousness","tremors","heat intolerance","frequent bowel movements","fatigue"],keySym:[0,1,2],treatment:"Anti-thyroid drugs (methimazole), radioactive iodine, beta-blockers.",prevention:"No specific prevention. Regular thyroid checks if family history."},
+  {name:"Anaemia",cat:"metabolic",catLabel:"Metabolic",urgency:"clinic",spread:"Non-communicable",symptoms:["fatigue","weakness","pale skin","shortness of breath","dizziness","cold hands","headache","brittle nails"],keySym:[0,1,2],treatment:"Iron supplements, B12/folate if deficient, treat underlying cause.",prevention:"Iron-rich diet, folate intake, regular screening in women and children."},
+  {name:"Migraine",cat:"neuro",catLabel:"Neurological",urgency:"selfcare",spread:"Non-communicable",symptoms:["severe headache","nausea","vomiting","sensitivity to light","sensitivity to sound","visual aura","dizziness","throbbing pain"],keySym:[0,2,3],treatment:"Triptans, NSAIDs, anti-nausea medication. Dark quiet room.",prevention:"Identify and avoid triggers, preventive medications (topiramate)."},
+  {name:"Vertigo",cat:"neuro",catLabel:"Neurological",urgency:"clinic",spread:"Non-communicable",symptoms:["spinning sensation","dizziness","nausea","vomiting","balance problems","hearing changes","tinnitus","eye movement abnormality"],keySym:[0,1,4],treatment:"Epley manoeuvre (BPPV), vestibular suppressants, physiotherapy.",prevention:"Avoid rapid head movements, treat ear infections promptly."},
+  {name:"Epilepsy",cat:"neuro",catLabel:"Neurological",urgency:"emergency",spread:"Non-communicable",symptoms:["recurrent seizures","temporary confusion","staring spells","uncontrolled jerking","loss of consciousness","anxiety before seizure","memory gaps"],keySym:[0,2,5],treatment:"Anti-epileptic drugs (valproate, lamotrigine). Surgery for drug-resistant cases.",prevention:"Head injury prevention, prompt treatment of brain infections."},
+  {name:"Cervical Spondylosis",cat:"neuro",catLabel:"Neurological",urgency:"selfcare",spread:"Non-communicable (age-related)",symptoms:["neck pain","stiffness","headache at back of head","arm weakness","numbness in hands","grinding sensation","dizziness"],keySym:[0,1,5],treatment:"Physical therapy, pain relief (NSAIDs), cervical collar, surgery if severe.",prevention:"Good posture, regular neck exercises, ergonomic workspace."},
+  {name:"Osteoarthritis",cat:"neuro",catLabel:"Neurological",urgency:"selfcare",spread:"Non-communicable (wear and tear)",symptoms:["joint pain","stiffness","swelling","reduced range of motion","grating sensation","tenderness","muscle weakness"],keySym:[0,1,3],treatment:"Weight management, physiotherapy, NSAIDs, joint replacement in severe cases.",prevention:"Maintain healthy weight, low-impact exercise, joint protection."},
+  {name:"Paralysis (Stroke)",cat:"neuro",catLabel:"Neurological",urgency:"emergency",spread:"Non-communicable",symptoms:["sudden weakness on one side","facial drooping","slurred speech","vision loss","severe headache","loss of balance","confusion"],keySym:[0,1,2],treatment:"Thrombolytics (ischemic), surgery (hemorrhagic). Immediate 999/112 call.",prevention:"Control BP and diabetes, no smoking, healthy diet, exercise."},
+  {name:"Kala-Azar",cat:"neuro",catLabel:"Neurological",urgency:"emergency",spread:"Sandfly bite",symptoms:["prolonged fever","weight loss","enlarged spleen","enlarged liver","weakness","darkening of skin","anaemia"],keySym:[0,1,2],treatment:"Liposomal amphotericin B, miltefosine. Requires specialist care.",prevention:"Insecticide-treated nets, sand fly control, early diagnosis."},
+  {name:"Japanese Encephalitis",cat:"neuro",catLabel:"Neurological",urgency:"emergency",spread:"Mosquito (Culex)",symptoms:["high fever","headache","neck stiffness","disorientation","coma","tremors","seizures","weakness"],keySym:[0,1,2],treatment:"Supportive care only. No specific antiviral. Intensive care.",prevention:"JE vaccine, mosquito control, avoid pig farms near homes."},
+  {name:"Heart Disease (CAD)",cat:"cardio",catLabel:"Cardiovascular",urgency:"emergency",spread:"Non-communicable",symptoms:["chest pain","shortness of breath","fatigue","palpitations","swelling in legs","dizziness","sweating"],keySym:[0,1,3],treatment:"Medications (statins, beta-blockers), angioplasty, bypass surgery.",prevention:"Heart-healthy diet, exercise, no smoking, control BP and cholesterol."},
+  {name:"Myocardial Infarction",cat:"cardio",catLabel:"Cardiovascular",urgency:"emergency",spread:"Non-communicable",symptoms:["crushing chest pain","arm pain","jaw pain","shortness of breath","sweating","nausea","sudden dizziness","cold sweat"],keySym:[0,1,2],treatment:"Aspirin immediately, call 112. PCI (stenting) or thrombolytics within hours.",prevention:"Control risk factors (BP, cholesterol, diabetes), healthy lifestyle."},
+  {name:"Heart Failure",cat:"cardio",catLabel:"Cardiovascular",urgency:"emergency",spread:"Non-communicable",symptoms:["shortness of breath","swollen legs","fatigue","rapid heartbeat","persistent cough","weight gain from fluid","reduced exercise tolerance"],keySym:[0,1,3],treatment:"ACE inhibitors, beta-blockers, diuretics, device therapy (ICD/CRT).",prevention:"Control underlying conditions (HTN, diabetes), healthy lifestyle."},
+  {name:"Atrial Fibrillation",cat:"cardio",catLabel:"Cardiovascular",urgency:"clinic",spread:"Non-communicable",symptoms:["irregular heartbeat","palpitations","shortness of breath","fatigue","dizziness","chest pain","fainting"],keySym:[0,1,3],treatment:"Rate/rhythm control drugs, anticoagulants, cardioversion, ablation.",prevention:"Treat underlying heart disease, reduce alcohol, manage stress."},
+  {name:"Rheumatic Heart Disease",cat:"cardio",catLabel:"Cardiovascular",urgency:"clinic",spread:"Streptococcal throat infection",symptoms:["joint pain","fever","chest pain","shortness of breath","fatigue","heart murmur","skin rash"],keySym:[2,3,5],treatment:"Penicillin prophylaxis, heart valve repair/replacement.",prevention:"Prompt antibiotic treatment of strep throat in children."},
+  {name:"Deep Vein Thrombosis",cat:"cardio",catLabel:"Cardiovascular",urgency:"emergency",spread:"Non-communicable",symptoms:["leg pain or tenderness","swelling in leg","red or discolored skin","warmth in leg","leg cramps","difficulty walking"],keySym:[0,1,2],treatment:"Anticoagulants (heparin, warfarin, DOACs). Compression stockings.",prevention:"Avoid prolonged sitting, regular movement, compression stockings on flights."}
+];
+
+const catColorVar = {
+  infectious:'var(--infectious)',gastro:'var(--gastro)',
+  respiratory:'var(--respiratory)',metabolic:'var(--metabolic)',
+  neuro:'var(--neuro)',cardio:'var(--cardio)'
+};
+const urgencyLabel = {emergency:'Emergency',clinic:'Visit clinic',selfcare:'Self-care'};
+
+let activeCategory = 'all';
+let activeUrgency = null;
+let searchQuery = '';
+
+function buildCards(){
+  const grid = document.getElementById('diseaseGrid');
+  grid.innerHTML = '';
+  DISEASES.forEach((d,i)=>{
+    const card = document.createElement('div');
+    card.className = `d-card cat-${d.cat} urgency-${d.urgency}`;
+    card.dataset.idx = i;
+    card.dataset.cat = d.cat;
+    card.dataset.urgency = d.urgency;
+    card.dataset.search = [d.name,...d.symptoms].join(' ').toLowerCase();
+
+    const symPills = d.symptoms.map((s,si)=>
+      `<span class="d-sym${d.keySym.includes(si)?' key':''}">${s}</span>`
+    ).join('');
+
+    card.innerHTML = `
+      <div class="d-card-accent"></div>
+      <div class="d-card-top">
+        <div class="d-card-name">${d.name}</div>
+        <div class="d-card-cat">${d.catLabel}</div>
+      </div>
+      <div class="d-symptoms">${symPills}</div>
+      <div class="d-meta">
+        <div class="d-urgency">
+          <div class="d-urgency-dot"></div>
+          ${urgencyLabel[d.urgency]}
+        </div>
+        <div class="d-spread">${d.spread}</div>
+      </div>
+      <div class="d-expand">
+        <div class="d-expand-grid">
+          <div class="d-expand-box">
+            <div class="d-expand-label">Treatment</div>
+            <div class="d-expand-val">${d.treatment}</div>
+          </div>
+          <div class="d-expand-box">
+            <div class="d-expand-label">Prevention</div>
+            <div class="d-expand-val">${d.prevention}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click',()=>{
+      const wasOpen = card.classList.contains('open');
+      document.querySelectorAll('.d-card.open').forEach(c=>c.classList.remove('open'));
+      if(!wasOpen) card.classList.add('open');
+    });
+    grid.appendChild(card);
+  });
+}
+
+function applyFilters(){
+  const cards = document.querySelectorAll('.d-card');
+  let visible = 0;
+  cards.forEach(c=>{
+    const catMatch = activeCategory==='all' || c.dataset.cat===activeCategory;
+    const urgMatch = !activeUrgency || c.dataset.urgency===activeUrgency;
+    const searchMatch = !searchQuery || c.dataset.search.includes(searchQuery);
+    if(catMatch && urgMatch && searchMatch){
+      c.classList.remove('hidden');
+      visible++;
+    } else {
+      c.classList.add('hidden');
+    }
+  });
+  document.getElementById('resultsCount').textContent = visible+' result'+(visible!==1?'s':'');
+  const noR = document.getElementById('noResults');
+  noR.classList.toggle('visible', visible===0);
+}
+
+buildCards();
+applyFilters();
+
+document.querySelectorAll('.legend-item').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.legend-item').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    activeCategory = el.dataset.cat;
+    applyFilters();
+  });
+});
+
+document.querySelectorAll('.urg-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const u = btn.dataset.urg;
+    if(activeUrgency===u){
+      activeUrgency=null;
+      btn.className='urg-btn';
+    } else {
+      activeUrgency=u;
+      document.querySelectorAll('.urg-btn').forEach(b=>b.className='urg-btn');
+      btn.classList.add('active-'+u);
+    }
+    applyFilters();
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input',e=>{
+  searchQuery = e.target.value.trim().toLowerCase();
+  applyFilters();
+});
+</script>
+<script src="./sbdps-enhancements.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="./bharat-health-features.js"></script>
+</body>
+</html>
